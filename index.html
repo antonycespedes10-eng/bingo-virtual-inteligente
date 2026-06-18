@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bingo Virtual Inteligente</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg-primary: #0b1622;
+      --bg-card:    #132035;
+      --bg-panel:   #0f1d2e;
+      --accent:     #00d084;
+      --accent-dim: #00855a;
+      --gold:       #f5c518;
+      --danger:     #ff4757;
+      --text-main:  #e8f4fd;
+      --text-muted: #6b8cae;
+      --border:     #1e3a5f;
+      --radius:     12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-primary);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* HEADER */
+    .app-header {
+      background: linear-gradient(135deg, #0b1622 0%, #0f2a45 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+    }
+    .app-title {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900;
+      font-size: 1.4rem;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .app-subtitle { font-size: .72rem; color: var(--text-muted); letter-spacing: 1px; }
+    .badge-mode {
+      background: var(--accent-dim); color: #fff;
+      font-size: .65rem; padding: 3px 10px;
+      border-radius: 20px; font-weight: 600; letter-spacing: 1px;
+    }
+
+    /* NAV TABS */
+    .nav-tabs-custom { border-bottom: 1px solid var(--border); background: var(--bg-panel); }
+    .nav-tabs-custom .nav-link {
+      color: var(--text-muted); border: none;
+      padding: 10px 18px; font-size: .82rem;
+      font-weight: 500; letter-spacing: .5px; transition: all .2s;
+    }
+    .nav-tabs-custom .nav-link:hover { color: var(--accent); }
+    .nav-tabs-custom .nav-link.active {
+      color: var(--accent); background: none;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    /* PANEL LATERAL */
+    .side-panel {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      min-height: calc(100vh - 110px);
+      padding: 20px 16px;
+    }
+    .panel-section-title {
+      font-size: .68rem; font-weight: 700;
+      letter-spacing: 2px; color: var(--text-muted);
+      text-transform: uppercase; margin-bottom: 10px;
+    }
+
+    /* BOLA */
+    .current-ball {
+      width: 90px; height: 90px; border-radius: 50%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      margin: 0 auto 6px;
+      font-family: 'Orbitron', monospace; font-weight: 900;
+      transition: all .3s; position: relative; overflow: hidden;
+    }
+    .current-ball::before {
+      content: ''; position: absolute; inset: 0; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.15), transparent 60%);
+    }
+    .current-ball .ball-letter { font-size: .6rem; letter-spacing: 2px; opacity: .9; }
+    .current-ball .ball-num   { font-size: 2rem; line-height: 1; }
+    .ball-B { background: radial-gradient(135deg, #1565c0, #0d47a1); box-shadow: 0 0 20px #1565c066; }
+    .ball-I { background: radial-gradient(135deg, #c62828, #b71c1c); box-shadow: 0 0 20px #c6282866; }
+    .ball-N { background: radial-gradient(135deg, #2e7d32, #1b5e20); box-shadow: 0 0 20px #2e7d3266; }
+    .ball-G { background: radial-gradient(135deg, #e65100, #bf360c); box-shadow: 0 0 20px #e6510066; }
+    .ball-O { background: radial-gradient(135deg, #6a1b9a, #4a148c); box-shadow: 0 0 20px #6a1b9a66; }
+    .ball-empty { background: linear-gradient(135deg, #1e3a5f, #132035); }
+
+    @keyframes ballDrop {
+      0%   { transform: scale(0) rotate(-180deg); opacity: 0; }
+      70%  { transform: scale(1.15) rotate(5deg); }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .ball-animate { animation: ballDrop .5s cubic-bezier(.34,1.56,.64,1); }
+
+    /* MINI BOLAS */
+    .mini-ball {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: 'Orbitron', monospace; font-size: .55rem;
+      font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .called-nums-display { display: flex; flex-wrap: wrap; gap: 4px; }
+
+    /* TABLERO */
+    .num-col-header {
+      text-align: center; font-family: 'Orbitron', monospace;
+      font-size: .65rem; font-weight: 700;
+      padding: 4px 0; border-radius: 4px 4px 0 0;
+    }
+    .num-col-B { background: #1565c0; }
+    .num-col-I { background: #c62828; }
+    .num-col-N { background: #2e7d32; }
+    .num-col-G { background: #e65100; }
+    .num-col-O { background: #6a1b9a; }
+
+    /* CARTÓN */
+    .bingo-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px; transition: all .3s;
+    }
+    .winner-card {
+      border-color: var(--gold) !important;
+      box-shadow: 0 0 30px rgba(245,197,24,.4);
+      animation: winnerPulse 1s infinite alternate;
+    }
+    @keyframes winnerPulse {
+      from { box-shadow: 0 0 20px rgba(245,197,24,.3); }
+      to   { box-shadow: 0 0 40px rgba(245,197,24,.6); }
+    }
+    .card-player-name {
+      font-size: .68rem; font-weight: 600; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px;
+    }
+    .card-header-letters {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin-bottom: 2px;
+    }
+    .card-letter {
+      text-align: center; font-family: 'Orbitron', monospace;
+      font-weight: 900; font-size: .7rem; padding: 3px 0; border-radius: 3px;
+    }
+    .card-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    }
+    .card-cell {
+      aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+      border-radius: 10px; font-family: 'Orbitron', monospace;
+      font-weight: 700; font-size: .65rem;
+      background: #0b1622; border: 1px solid #1e3a5f;
+      color: var(--text-muted); transition: all .25s; cursor: default;
+    }
+    .card-cell.called {
+      background: var(--accent); border-color: var(--accent);
+      color: #fff; transform: scale(1.04);
+    }
+    .card-cell.free-space {
+      background: var(--gold); border-color: var(--gold); color: #000; font-size: .5rem;
+    }
+    .card-cell.win-line {
+      background: var(--gold) !important; border-color: var(--gold) !important; color: #000 !important;
+    }
+
+    /* STATUS */
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 20px;
+      font-size: .72rem; font-weight: 600; letter-spacing: .5px;
+    }
+    .status-waiting { background: #1e3a5f; color: var(--text-muted); }
+    .status-playing { background: rgba(0,208,132,.15); color: var(--accent); }
+    .status-winner  { background: rgba(245,197,24,.15); color: var(--gold); }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .status-playing .status-dot { background: var(--accent); animation: pulse 1s infinite; }
+    .status-winner  .status-dot { background: var(--gold); }
+    .status-waiting .status-dot { background: var(--text-muted); }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.3; } }
+
+    /* PROGRESS */
+    .progress-custom { background: #1e3a5f; height: 6px; border-radius: 3px; overflow: hidden; }
+    .progress-fill {
+      height: 100%; border-radius: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--gold)); transition: width .4s ease;
+    }
+
+    /* MODAL GANADOR */
+    .winner-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.85);
+      z-index: 9999; display: flex; align-items: center; justify-content: center;
+    }
+    .winner-box {
+      background: linear-gradient(135deg, #132035, #0b1622);
+      border: 2px solid var(--gold); border-radius: 20px; padding: 40px;
+      text-align: center; max-width: 420px; width: 90%;
+      box-shadow: 0 0 60px rgba(245,197,24,.3);
+    }
+    .winner-trophy { font-size: 4rem; margin-bottom: 10px; }
+    .winner-title {
+      font-family: 'Orbitron', monospace; font-weight: 900; font-size: 1.5rem;
+      color: var(--gold); margin-bottom: 6px;
+    }
+    .winner-name { font-size: 1.2rem; font-weight: 600; color: var(--text-main); }
+
+    @keyframes confettiFall {
+      0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed; top: 0; width: 8px; height: 8px;
+      border-radius: 2px; z-index: 10000;
+      animation: confettiFall 2.5s ease-in forwards;
+    }
+
+    /* FADE TRANSITION */
+    .fade-enter-active, .fade-leave-active { transition: opacity .3s; }
+    .fade-enter-from, .fade-leave-to { opacity: 0; }
+
+    /* BOTONES */
+    .btn-bingo {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dim));
+      border: none; color: #fff; font-weight: 700;
+      font-family: 'Orbitron', monospace; letter-spacing: 1px;
+      border-radius: 8px; padding: 10px 20px; transition: all .2s; cursor: pointer;
+    }
+    .btn-bingo:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 20px var(--accent-dim); color: #fff; }
+    .btn-bingo:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-danger-custom {
+      background: linear-gradient(135deg, var(--danger), #c0392b);
+      border: none; color: #fff; font-weight: 600; font-size: .8rem;
+      border-radius: 8px; padding: 8px 16px; transition: all .2s; cursor: pointer;
+    }
+    .btn-secondary-custom {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text-muted); font-weight: 600; font-size: .8rem;
+      border-radius: 8px; padding: 8px 16px; transition: all .2s; cursor: pointer;
+    }
+    .btn-secondary-custom:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* INPUTS */
+    .form-label-custom {
+      font-size: .72rem; font-weight: 600; color: var(--text-muted);
+      letter-spacing: .8px; text-transform: uppercase; margin-bottom: 5px; display: block;
+    }
+    .player-input {
+      background: #0b1622; border: 1px solid var(--border);
+      color: var(--text-main); border-radius: 8px;
+      padding: 7px 12px; font-size: .82rem; width: 100%; transition: border-color .2s;
+    }
+    .player-input:focus { outline: none; border-color: var(--accent); }
+    .player-input option { background: #0b1622; }
+    .player-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(0,208,132,.12); border: 1px solid var(--accent-dim);
+      color: var(--accent); border-radius: 20px;
+      padding: 3px 10px; font-size: .72rem; font-weight: 600; margin: 3px;
+    }
+    .player-tag button {
+      background: none; border: none; color: var(--accent);
+      cursor: pointer; font-size: .8rem; padding: 0; line-height: 1;
+    }
+
+    /* MODE BUTTONS */
+    .mode-btn {
+      background: var(--bg-card); border: 1px solid var(--border);
+      color: var(--text-muted); border-radius: 8px; padding: 7px 10px;
+      font-size: .75rem; font-weight: 600; cursor: pointer; transition: all .2s; text-align: center;
+    }
+    .mode-btn:hover   { border-color: var(--accent); color: var(--accent); }
+    .mode-btn.selected { border-color: var(--accent); color: var(--accent); background: rgba(0,208,132,.1); }
+
+    /* SPEED SLIDER */
+    .speed-slider {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%; height: 4px;
+      border-radius: 2px; background: var(--border); outline: none;
+    }
+    .speed-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px; height: 14px;
+      border-radius: 50%; background: var(--accent); cursor: pointer;
+    }
+    .speed-slider::-moz-range-thumb {
+      width: 14px; height: 14px;
+      border-radius: 50%; background: var(--accent); cursor: pointer; border: none;
+    }
+
+    /* AUTO INDICATOR */
+    .auto-indicator { display: inline-flex; align-items: center; gap: 5px; font-size: .7rem; color: var(--gold); font-weight: 600; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinning { animation: spin 1s linear infinite; display: inline-block; }
+
+    /* RANKING */
+    .rank-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; background: var(--bg-card);
+      border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; transition: all .2s;
+    }
+    .rank-item:hover { border-color: var(--accent); }
+    .rank-num { font-family: 'Orbitron', monospace; font-weight: 900; font-size: 1.1rem; color: var(--text-muted); width: 32px; }
+    .rank-name { font-weight: 600; flex: 1; }
+    .rank-badge {
+      font-size: .65rem; padding: 2px 8px; border-radius: 12px;
+      background: rgba(0,208,132,.15); color: var(--accent); font-weight: 600;
+    }
+
+    /* STATS */
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; text-align: center;
+    }
+    .stat-value { font-family: 'Orbitron', monospace; font-size: 1.8rem; font-weight: 900; color: var(--accent); }
+    .stat-label { font-size: .7rem; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px; text-transform: uppercase; }
+
+    /* HISTORY */
+    .history-item {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px 16px; margin-bottom: 8px;
+    }
+    .history-date { font-size: .68rem; color: var(--text-muted); }
+    .history-mode { font-size: .68rem; color: var(--accent); font-weight: 600; }
+
+    .divider { border-top: 1px solid var(--border); margin: 14px 0; }
+
+    @media (max-width: 768px) {
+      .side-panel { min-height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .current-ball { width: 70px; height: 70px; }
+      .current-ball .ball-num { font-size: 1.5rem; }
+      /* Celdas del tablero de sorteo — más bajas */
+    .board-cell {
+      aspect-ratio: unset !important;
+      height: 28px;
+    }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- CONFETTI -->
+  <div v-if="showWinner">
+    <div v-for="c in confettiPieces" :key="c.id" class="confetti-piece"
+         :style="{ left: c.x + '%', background: c.color, animationDelay: c.delay + 's', animationDuration: c.dur + 's' }">
+    </div>
+  </div>
+
+  <!-- MODAL GANADOR -->
+  <transition name="fade">
+    <div v-if="showWinner" class="winner-overlay" @click.self="showWinner = false">
+      <div class="winner-box">
+        <div class="winner-trophy">&#127942;</div>
+        <div class="winner-title">&#161;BINGO!</div>
+        <div class="winner-name mb-1">{{ winnerName }}</div>
+        <div style="font-size:.8rem;color:var(--text-muted)" class="mb-2">
+          &#161;Gan&#243; en {{ calledNumbers.length }} n&#250;meros sorteados!
+        </div>
+        <div class="mb-3" style="font-size:.75rem;color:var(--text-muted)">
+          Modalidad: <b style="color:var(--accent)">{{ modeLabel }}</b>
+        </div>
+        <button class="btn-bingo w-100" @click="showWinner = false; newGame()">
+          <i class="bi bi-arrow-counterclockwise me-2"></i>Nueva Partida
+        </button>
+      </div>
+    </div>
+  </transition>
+
+  <!-- HEADER -->
+  <header class="app-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div>
+      <div class="app-title"><i class="bi bi-grid-3x3-gap-fill me-2"></i>BINGO VIRTUAL</div>
+      <div class="app-subtitle">INTELIGENTE &middot; DIGITAL &middot; AUTOM&Aacute;TICO</div>
+    </div>
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <span v-if="gameState === 'playing'" class="status-badge status-playing">
+        <span class="status-dot"></span>EN JUEGO
+      </span>
+      <span v-else-if="gameState === 'winner'" class="status-badge status-winner">
+        <span class="status-dot"></span>GANADOR
+      </span>
+      <span v-else class="status-badge status-waiting">
+        <span class="status-dot"></span>EN ESPERA
+      </span>
+      <span class="badge-mode">{{ modeLabel }}</span>
+    </div>
+  </header>
+
+  <!-- NAV TABS -->
+  <ul class="nav nav-tabs-custom px-3 pt-1">
+    <li class="nav-item">
+      <a class="nav-link" :class="{ active: tab === 'game' }" href="#" @click.prevent="tab = 'game'">
+        <i class="bi bi-play-circle me-1"></i>Juego
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" :class="{ active: tab === 'ranking' }" href="#" @click.prevent="tab = 'ranking'">
+        <i class="bi bi-trophy me-1"></i>Ranking
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" :class="{ active: tab === 'stats' }" href="#" @click.prevent="tab = 'stats'">
+        <i class="bi bi-bar-chart me-1"></i>Estad&#237;sticas
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" :class="{ active: tab === 'history' }" href="#" @click.prevent="tab = 'history'">
+        <i class="bi bi-clock-history me-1"></i>Historial
+      </a>
+    </li>
+  </ul>
+
+  <!-- ═══ TAB JUEGO ═══ -->
+  <div v-if="tab === 'game'" class="container-fluid p-0">
+    <div class="row g-0">
+
+      <!-- PANEL LATERAL -->
+      <div class="col-12 col-md-3 side-panel">
+
+        <div class="panel-section-title">N&#250;mero actual</div>
+        <div class="current-ball" :class="[currentBallClass, { 'ball-animate': ballAnimating }]">
+          <span class="ball-letter">{{ currentLetter }}</span>
+          <span class="ball-num">{{ currentNumber || '?' }}</span>
+        </div>
+        <div class="text-center mb-2" style="font-size:.7rem;color:var(--text-muted)">
+          {{ calledNumbers.length }} / 75 sorteados
+        </div>
+        <div class="progress-custom mb-3">
+          <div class="progress-fill" :style="{ width: (calledNumbers.length / 75 * 100) + '%' }"></div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="panel-section-title">Control de partida</div>
+
+        <!-- PRE-JUEGO -->
+        <div v-if="gameState === 'idle'">
+          <div class="mb-3">
+            <label class="form-label-custom">Modalidad</label>
+            <div class="d-flex gap-2 flex-wrap">
+              <div v-for="m in modes" :key="m.value"
+                   class="mode-btn"
+                   :class="{ selected: selectedMode === m.value }"
+                   style="flex:1;min-width:80px"
+                   @click="selectedMode = m.value">
+                {{ m.label }}
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label-custom">Jugadores</label>
+            <div class="d-flex gap-2 mb-2">
+              <input v-model="newPlayerName" class="player-input" placeholder="Nombre del jugador"
+                     @keyup.enter="addPlayer" style="flex:1"/>
+              <button class="btn-bingo" style="padding:7px 12px;font-size:.9rem" @click="addPlayer">
+                <i class="bi bi-plus-lg"></i>
+              </button>
+            </div>
+            <div v-if="players.length === 0" style="font-size:.7rem;color:var(--text-muted);margin-bottom:6px">
+              Sin jugadores se generan 2 autom&#225;ticos.
+            </div>
+            <div v-for="(p, i) in players" :key="i" class="player-tag">
+              {{ p }} <button @click="removePlayer(i)">&#215;</button>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label-custom">Cartones por jugador</label>
+            <select v-model="cardsPerPlayer" class="player-input">
+              <option :value="1">1 cart&#243;n</option>
+              <option :value="2">2 cartones</option>
+              <option :value="3">3 cartones</option>
+            </select>
+          </div>
+
+          <button class="btn-bingo w-100" @click="startGame">
+            <i class="bi bi-play-fill me-2"></i>Iniciar Partida
+          </button>
+        </div>
+
+        <!-- EN JUEGO -->
+        <div v-if="gameState !== 'idle'">
+          <div class="mb-3">
+            <label class="form-label-custom">Auto-sorteo</label>
+            <div class="d-flex align-items-center gap-3 mb-1">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="autoSwitch"
+                       v-model="autoPlay" @change="toggleAuto"/>
+                <label class="form-check-label" for="autoSwitch"
+                       style="font-size:.75rem;color:var(--text-muted)">
+                  {{ autoPlay ? 'Activo' : 'Manual' }}
+                </label>
+              </div>
+              <span v-if="autoPlay" class="auto-indicator">
+                <i class="bi bi-arrow-repeat spinning"></i>Auto
+              </span>
+            </div>
+            <div v-if="autoPlay">
+              <input type="range" class="speed-slider" min="1" max="5"
+                     v-model.number="autoSpeed" @change="resetAutoInterval"/>
+              <div style="font-size:.65rem;color:var(--text-muted);text-align:right">
+                Velocidad: {{ autoSpeed }}/5
+              </div>
+            </div>
+          </div>
+
+          <button class="btn-bingo w-100 mb-2"
+                  @click="drawNumber"
+                  :disabled="gameState !== 'playing' || autoPlay">
+            <i class="bi bi-dice-5 me-2"></i>Sortear N&#250;mero
+          </button>
+          <button class="btn-danger-custom w-100" @click="confirmNewGame">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Nueva Partida
+          </button>
+        </div>
+
+        <!-- ÚLTIMOS NÚMEROS -->
+        <div v-if="calledNumbers.length > 0" class="mt-3">
+          <div class="divider"></div>
+          <div class="panel-section-title">&#218;ltimos sorteados</div>
+          <div class="called-nums-display">
+            <div v-for="(n, i) in recentNumbers" :key="i"
+                 class="mini-ball"
+                 :class="getBallColorClass(n)">
+              {{ n }}
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /side-panel -->
+
+      <!-- ÁREA PRINCIPAL -->
+      <div class="col-12 col-md-9 p-3">
+
+        <!-- TABLERO DE NÚMEROS -->
+        <div v-if="gameState !== 'idle'" class="mb-3">
+          <div class="panel-section-title mb-2">Tablero de n&#250;meros</div>
+          <div class="row g-1">
+            <div v-for="col in boardColumns" :key="col.letter" class="col">
+              <div class="num-col-header" :class="'num-col-' + col.letter">{{ col.letter }}</div>
+              <div v-for="n in col.numbers" :key="n"
+                   class="card-cell board-cell"
+                   :class="{ called: calledNumbers.includes(n) }"
+                   style="font-size:.6rem;border-radius:3px;margin-top:2px;aspect-ratio:unset;height:20px;">
+                {{ n }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANTALLA INICIO -->
+        <div v-if="gameState === 'idle'"
+             class="d-flex align-items-center justify-content-center"
+             style="min-height:60vh">
+          <div class="text-center">
+            <div style="font-size:5rem;margin-bottom:16px">&#127922;</div>
+            <div style="font-family:Orbitron;font-size:1.4rem;font-weight:900;background:linear-gradient(90deg,var(--accent),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">
+              BINGO VIRTUAL INTELIGENTE
+            </div>
+            <div style="color:var(--text-muted);font-size:.85rem;margin:8px 0 24px">
+              Configura jugadores y modalidad en el panel lateral, luego inicia la partida.
+            </div>
+            <div class="row g-3 justify-content-center" style="max-width:400px;margin:0 auto">
+              <div class="col-6">
+                <div class="stat-card">
+                  <div class="stat-value">{{ allStats.totalGames }}</div>
+                  <div class="stat-label">Partidas</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="stat-card">
+                  <div class="stat-value" style="color:var(--gold)">{{ allStats.totalWinners }}</div>
+                  <div class="stat-label">Ganadores</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARTONES -->
+        <div v-if="gameState !== 'idle'">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="panel-section-title mb-0">Cartones de jugadores</div>
+            <div style="font-size:.72rem;color:var(--text-muted)">
+              Modalidad: <b style="color:var(--accent)">{{ modeLabel }}</b>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div v-for="card in cards" :key="card.id" class="col-6 col-sm-4 col-lg-3">
+              <div class="bingo-card" :class="{ 'winner-card': card.winner }">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <div class="card-player-name">{{ card.playerName }}</div>
+                  <span v-if="card.winner" style="font-size:.6rem;color:var(--gold);font-weight:700">
+                    &#127942; BINGO!
+                  </span>
+                </div>
+                <div class="card-header-letters">
+                  <div v-for="l in ['B','I','N','G','O']" :key="l"
+                       class="card-letter"
+                       :class="'num-col-' + l">{{ l }}</div>
+                </div>
+                <div class="card-grid">
+                  <div v-for="(cell, ci) in card.cells" :key="ci"
+                       class="card-cell"
+                       :class="getCellClass(cell)">
+                    <span v-if="cell.free">&#9733;</span>
+                    <span v-else>{{ cell.number }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /main -->
+    </div>
+  </div>
+
+  <!-- ═══ TAB RANKING ═══ -->
+  <div v-if="tab === 'ranking'" class="container py-4" style="max-width:600px">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div style="font-family:Orbitron;font-weight:700;font-size:1rem;color:var(--accent)">
+        <i class="bi bi-trophy-fill me-2"></i>Ranking de Ganadores
+      </div>
+      <button v-if="ranking.length > 0" class="btn-secondary-custom" @click="clearRanking">
+        <i class="bi bi-trash me-1"></i>Limpiar
+      </button>
+    </div>
+    <div v-if="ranking.length === 0" class="text-center py-5" style="color:var(--text-muted)">
+      <i class="bi bi-trophy" style="font-size:3rem;display:block;margin-bottom:10px;opacity:.3"></i>
+      A&#250;n no hay ganadores registrados.
+    </div>
+    <div v-for="(r, i) in ranking" :key="i" class="rank-item">
+      <div class="rank-num">
+        <span v-if="i === 0">&#129351;</span>
+        <span v-else-if="i === 1">&#129352;</span>
+        <span v-else-if="i === 2">&#129353;</span>
+        <span v-else>{{ i + 1 }}</span>
+      </div>
+      <div style="flex:1">
+        <div class="rank-name">{{ r.name }}</div>
+        <div style="font-size:.68rem;color:var(--text-muted)">
+          {{ r.mode }} &middot; {{ r.numbersDrawn }} n&#250;meros &middot; {{ r.date }}
+        </div>
+      </div>
+      <span class="rank-badge">{{ r.wins }} victoria{{ r.wins !== 1 ? 's' : '' }}</span>
+    </div>
+  </div>
+
+  <!-- ═══ TAB ESTADÍSTICAS ═══ -->
+  <div v-if="tab === 'stats'" class="container py-4">
+    <div style="font-family:Orbitron;font-weight:700;font-size:1rem;color:var(--accent)" class="mb-3">
+      <i class="bi bi-bar-chart-fill me-2"></i>Estad&#237;sticas Globales
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-value">{{ allStats.totalGames }}</div>
+          <div class="stat-label">Partidas jugadas</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-value" style="color:var(--gold)">{{ allStats.totalWinners }}</div>
+          <div class="stat-label">Ganadores totales</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-value" style="color:var(--danger)">{{ allStats.avgNumbers }}</div>
+          <div class="stat-label">Promedio n&#250;meros</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-value" style="color:#a78bfa">{{ allStats.totalPlayers }}</div>
+          <div class="stat-label">Jugadores &#250;nicos</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="panel-section-title mb-2">Modalidades m&#225;s jugadas</div>
+        <div v-if="Object.keys(allStats.modeCount).length === 0"
+             style="color:var(--text-muted);font-size:.78rem">
+          Sin datos a&#250;n.
+        </div>
+        <div v-for="(v, k) in allStats.modeCount" :key="k" class="mb-2">
+          <div class="d-flex justify-content-between mb-1">
+            <span style="font-size:.75rem">{{ k }}</span>
+            <span style="font-size:.75rem;color:var(--accent)">{{ v }}</span>
+          </div>
+          <div class="progress-custom">
+            <div class="progress-fill"
+                 :style="{ width: (v / allStats.totalGames * 100) + '%' }"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="panel-section-title mb-2">N&#250;meros m&#225;s sorteados</div>
+        <div v-if="allStats.hotNumbers.length === 0"
+             style="color:var(--text-muted);font-size:.78rem">
+          Sin datos a&#250;n.
+        </div>
+        <div v-for="(n, i) in allStats.hotNumbers.slice(0, 5)" :key="i"
+             class="d-flex align-items-center gap-2 mb-2">
+          <div class="mini-ball" :class="getBallColorClass(n.num)"
+               style="width:32px;height:32px;font-size:.6rem">
+            {{ n.num }}
+          </div>
+          <div style="flex:1">
+            <div class="progress-custom">
+              <div class="progress-fill"
+                   :style="{ width: (n.count / allStats.hotNumbers[0].count * 100) + '%' }"></div>
+            </div>
+          </div>
+          <span style="font-size:.7rem;color:var(--text-muted)">{{ n.count }}&#215;</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB HISTORIAL ═══ -->
+  <div v-if="tab === 'history'" class="container py-4" style="max-width:700px">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div style="font-family:Orbitron;font-weight:700;font-size:1rem;color:var(--accent)">
+        <i class="bi bi-clock-history me-2"></i>Historial de Partidas
+      </div>
+      <button v-if="gameHistory.length > 0" class="btn-secondary-custom" @click="clearHistory">
+        <i class="bi bi-trash me-1"></i>Limpiar
+      </button>
+    </div>
+    <div v-if="gameHistory.length === 0" class="text-center py-5" style="color:var(--text-muted)">
+      <i class="bi bi-clock" style="font-size:3rem;display:block;margin-bottom:10px;opacity:.3"></i>
+      No hay partidas registradas.
+    </div>
+    <div v-for="(g, i) in reversedHistory" :key="i" class="history-item">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="history-mode">{{ g.mode }}</span>
+            <span style="font-size:.7rem;color:var(--gold)">&#127942; {{ g.winner }}</span>
+          </div>
+          <div style="font-size:.75rem">Jugadores: {{ g.players.join(', ') }}</div>
+          <div style="font-size:.7rem;color:var(--text-muted)">{{ g.numbersDrawn }} n&#250;meros sorteados</div>
+        </div>
+        <div class="history-date">{{ g.date }}</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /#app -->
+
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const { createApp } = Vue;
+
+createApp({
+  data() {
+    return {
+      tab: 'game',
+      gameState: 'idle',   // idle | playing | winner
+
+      // Config pre-juego
+      players: [],
+      newPlayerName: '',
+      cardsPerPlayer: 1,
+      selectedMode: 'fullCard',
+      modes: [
+        { value: 'fullCard', label: 'Cart\u00f3n lleno' },
+        { value: 'line',     label: 'L\u00ednea' },
+        { value: 'twoLines', label: '2 L\u00edneas' },
+        { value: 'corners',  label: 'Esquinas' },
+        { value: 'x',       label: 'X / Cruz' },
+      ],
+
+      // Estado de juego
+      cards: [],
+      calledNumbers: [],
+      currentNumber: null,
+      ballAnimating: false,
+      autoPlay: false,
+      autoSpeed: 3,
+      autoTimer: null,
+
+      // Ganador
+      winnerName: '',
+      showWinner: false,
+      confettiPieces: [],
+
+      // Persistencia
+      ranking: [],
+      gameHistory: [],
+      numberFrequency: {},
+    };
+  },
+
+  computed: {
+    modeLabel() {
+      const m = this.modes.find(x => x.value === this.selectedMode);
+      return m ? m.label : '';
+    },
+    currentLetter() {
+      return this.currentNumber ? this.getBingoLetter(this.currentNumber) : '';
+    },
+    currentBallClass() {
+      return this.currentNumber ? ('ball-' + this.getBingoLetter(this.currentNumber)) : 'ball-empty';
+    },
+    recentNumbers() {
+      return [...this.calledNumbers].reverse().slice(0, 15);
+    },
+    boardColumns() {
+      return [
+        { letter: 'B', numbers: Array.from({ length: 15 }, (_, i) => i + 1)  },
+        { letter: 'I', numbers: Array.from({ length: 15 }, (_, i) => i + 16) },
+        { letter: 'N', numbers: Array.from({ length: 15 }, (_, i) => i + 31) },
+        { letter: 'G', numbers: Array.from({ length: 15 }, (_, i) => i + 46) },
+        { letter: 'O', numbers: Array.from({ length: 15 }, (_, i) => i + 61) },
+      ];
+    },
+    reversedHistory() {
+      return [...this.gameHistory].reverse();
+    },
+    allStats() {
+      const h = this.gameHistory;
+      const totalGames   = h.length;
+      const totalWinners = h.length;
+      const avgNumbers   = totalGames
+        ? Math.round(h.reduce((s, g) => s + g.numbersDrawn, 0) / totalGames)
+        : 0;
+      const players  = new Set(h.flatMap(g => g.players));
+      const modeCount = {};
+      h.forEach(g => { modeCount[g.mode] = (modeCount[g.mode] || 0) + 1; });
+      const freq = this.numberFrequency;
+      const hotNumbers = Object.entries(freq)
+        .map(([num, count]) => ({ num: parseInt(num), count }))
+        .sort((a, b) => b.count - a.count);
+      return { totalGames, totalWinners, avgNumbers, totalPlayers: players.size, modeCount, hotNumbers };
+    },
+  },
+
+  methods: {
+    // ─── Jugadores ───
+    addPlayer() {
+      const name = this.newPlayerName.trim();
+      if (name && !this.players.includes(name)) {
+        this.players.push(name);
+        this.newPlayerName = '';
+      }
+    },
+    removePlayer(i) { this.players.splice(i, 1); },
+
+    // ─── Inicio ───
+    startGame() {
+      const list = this.players.length ? [...this.players] : ['Jugador 1', 'Jugador 2'];
+      this.calledNumbers = [];
+      this.currentNumber = null;
+      this.cards = [];
+      this.gameState = 'playing';
+      this.autoPlay = false;
+      list.forEach(p => {
+        for (let c = 0; c < this.cardsPerPlayer; c++) {
+          this.cards.push(this.generateCard(p, this.cards.length));
+        }
+      });
+    },
+
+    confirmNewGame() {
+      if (confirm('\u00bfDeseas iniciar una nueva partida? Se perder\u00e1 la partida actual.')) {
+        this.stopAuto();
+        this.gameState = 'idle';
+      }
+    },
+
+    newGame() {
+      this.stopAuto();
+      this.gameState = 'idle';
+    },
+
+    // ─── Generar cartón ───
+    generateCard(playerName, id) {
+      const ranges = [[1,15],[16,30],[31,45],[46,60],[61,75]];
+      const cells  = [];
+      ranges.forEach((range, col) => {
+        const pool = this.shuffle(
+          Array.from({ length: range[1] - range[0] + 1 }, (_, i) => i + range[0])
+        );
+        pool.slice(0, 5).forEach((n, row) => {
+          const isFree = col === 2 && row === 2;
+          cells.push({ number: isFree ? null : n, called: isFree, free: isFree, winLine: false, col, row });
+        });
+      });
+      return { id, playerName, cells, winner: false };
+    },
+
+    // ─── Clase de celda (método para evitar expresiones complejas en template) ───
+    getCellClass(cell) {
+      return {
+        called: cell.called,
+        'free-space': cell.free,
+        'win-line': cell.winLine,
+      };
+    },
+
+    // ─── Sorteo ───
+    drawNumber() {
+      if (this.gameState !== 'playing') return;
+      const remaining = [];
+      for (let i = 1; i <= 75; i++) {
+        if (!this.calledNumbers.includes(i)) remaining.push(i);
+      }
+      if (remaining.length === 0) { this.stopAuto(); return; }
+
+      const num = remaining[Math.floor(Math.random() * remaining.length)];
+      this.calledNumbers.push(num);
+      this.currentNumber = num;
+      this.numberFrequency[num] = (this.numberFrequency[num] || 0) + 1;
+      this.saveData();
+
+      // Animación
+      this.ballAnimating = false;
+      this.$nextTick(() => { this.ballAnimating = true; });
+
+      // Marcar cartones
+      this.cards.forEach(card => {
+        if (card.winner) return;
+        card.cells.forEach(cell => {
+          if (!cell.free && cell.number === num) { cell.called = true; }
+        });
+        if (this.checkWin(card)) { this.declareWinner(card); }
+      });
+    },
+
+    // ─── Validación ───
+    checkWin(card) {
+      const get = (r, c) => {
+        const cell = card.cells.find(x => x.row === r && x.col === c);
+        return cell ? cell.called : false;
+      };
+      const mode = this.selectedMode;
+
+      if (mode === 'fullCard') {
+        return card.cells.every(c => c.called);
+      }
+      if (mode === 'corners') {
+        return get(0,0) && get(0,4) && get(4,0) && get(4,4);
+      }
+      if (mode === 'x') {
+        const d1 = [0,1,2,3,4].every(i => get(i, i));
+        const d2 = [0,1,2,3,4].every(i => get(i, 4 - i));
+        return d1 && d2;
+      }
+      if (mode === 'line' || mode === 'twoLines') {
+        let lines = 0;
+        for (let r = 0; r < 5; r++) if ([0,1,2,3,4].every(c => get(r,c))) lines++;
+        for (let c = 0; c < 5; c++) if ([0,1,2,3,4].every(r => get(r,c))) lines++;
+        return mode === 'line' ? lines >= 1 : lines >= 2;
+      }
+      return false;
+    },
+
+    declareWinner(card) {
+      card.winner = true;
+      this.gameState = 'winner';
+      this.winnerName = card.playerName;
+      this.stopAuto();
+      this.markWinLines(card);
+      this.launchConfetti();
+      this.showWinner = true;
+      this.saveWinner(card);
+    },
+
+    markWinLines(card) {
+      const get  = (r, c) => card.cells.find(x => x.row === r && x.col === c);
+      const mark = (r, c) => { const cell = get(r, c); if (cell) cell.winLine = true; };
+      const mode = this.selectedMode;
+
+      if (mode === 'fullCard') { card.cells.forEach(c => c.winLine = true); return; }
+      if (mode === 'corners')  { [[0,0],[0,4],[4,0],[4,4]].forEach(([r,c]) => mark(r,c)); return; }
+      if (mode === 'x') {
+        for (let i = 0; i < 5; i++) { mark(i,i); mark(i,4-i); }
+        return;
+      }
+      for (let r = 0; r < 5; r++) {
+        if ([0,1,2,3,4].every(c => get(r,c)?.called)) {
+          for (let c = 0; c < 5; c++) mark(r, c);
+        }
+      }
+      for (let c = 0; c < 5; c++) {
+        if ([0,1,2,3,4].every(r => get(r,c)?.called)) {
+          for (let r = 0; r < 5; r++) mark(r, c);
+        }
+      }
+    },
+
+    // ─── Auto-play ───
+    toggleAuto() {
+      if (this.autoPlay) this.startAutoInterval();
+      else this.stopAuto();
+    },
+    startAutoInterval() {
+      const delays = [3000, 2000, 1200, 700, 350];
+      const delay  = delays[this.autoSpeed - 1] || 1200;
+      this.autoTimer = setInterval(() => {
+        if (this.gameState === 'playing') this.drawNumber();
+        else this.stopAuto();
+      }, delay);
+    },
+    stopAuto() {
+      this.autoPlay = false;
+      if (this.autoTimer) { clearInterval(this.autoTimer); this.autoTimer = null; }
+    },
+    resetAutoInterval() {
+      if (this.autoPlay) { this.stopAuto(); this.autoPlay = true; this.startAutoInterval(); }
+    },
+
+    // ─── Helpers ───
+    getBingoLetter(n) {
+      if (n <= 15) return 'B';
+      if (n <= 30) return 'I';
+      if (n <= 45) return 'N';
+      if (n <= 60) return 'G';
+      return 'O';
+    },
+    getBallColorClass(n) { return 'ball-' + this.getBingoLetter(n); },
+    shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    },
+
+    // ─── Confetti ───
+    launchConfetti() {
+      const colors = ['#00d084','#f5c518','#ff4757','#a78bfa','#38bdf8','#fb923c'];
+      this.confettiPieces = Array.from({ length: 60 }, (_, i) => ({
+        id: i,
+        x: Math.random() * 100,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        delay: Math.random() * 1.5,
+        dur: 1.5 + Math.random() * 1.5,
+      }));
+      setTimeout(() => { this.confettiPieces = []; }, 5000);
+    },
+
+    // ─── LocalStorage ───
+    saveWinner(card) {
+      const date = new Date().toLocaleDateString('es-BO', { day:'2-digit', month:'2-digit', year:'numeric' });
+      const mode = this.modeLabel;
+
+      const existing = this.ranking.find(r => r.name === card.playerName);
+      if (existing) {
+        existing.wins++;
+        if (this.calledNumbers.length < existing.numbersDrawn) {
+          existing.numbersDrawn = this.calledNumbers.length;
+          existing.mode = mode; existing.date = date;
+        }
+      } else {
+        this.ranking.push({ name: card.playerName, wins: 1, numbersDrawn: this.calledNumbers.length, mode, date });
+      }
+      this.ranking.sort((a, b) => b.wins - a.wins || a.numbersDrawn - b.numbersDrawn);
+
+      this.gameHistory.push({
+        winner: card.playerName,
+        players: [...new Set(this.cards.map(c => c.playerName))],
+        numbersDrawn: this.calledNumbers.length,
+        mode, date,
+      });
+      this.saveData();
+    },
+
+    saveData() {
+      try {
+        localStorage.setItem('bingo_ranking',   JSON.stringify(this.ranking));
+        localStorage.setItem('bingo_history',   JSON.stringify(this.gameHistory));
+        localStorage.setItem('bingo_frequency', JSON.stringify(this.numberFrequency));
+      } catch(e) {}
+    },
+
+    loadData() {
+      try {
+        this.ranking          = JSON.parse(localStorage.getItem('bingo_ranking'))   || [];
+        this.gameHistory      = JSON.parse(localStorage.getItem('bingo_history'))   || [];
+        this.numberFrequency  = JSON.parse(localStorage.getItem('bingo_frequency')) || {};
+      } catch(e) {
+        this.ranking = []; this.gameHistory = []; this.numberFrequency = {};
+      }
+    },
+
+    clearRanking() {
+      if (confirm('\u00bfEliminar todo el ranking?')) {
+        this.ranking = [];
+        localStorage.removeItem('bingo_ranking');
+      }
+    },
+    clearHistory() {
+      if (confirm('\u00bfEliminar todo el historial?')) {
+        this.gameHistory = [];
+        localStorage.removeItem('bingo_history');
+      }
+    },
+  },
+
+  mounted() { this.loadData(); },
+  beforeUnmount() { this.stopAuto(); },
+
+}).mount('#app');
+</script>
+</body>
+</html>
